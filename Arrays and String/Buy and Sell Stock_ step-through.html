@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Buy and Sell Stock: step-through</title>
+<meta name="claude:search" content="Interactive study note for LeetCode 121, Best Time to Buy and Sell Stock. Step through the greedy algorithm day by day on a price bar chart, try your own prices, and see the matching Java line highlighted.">
+<style>
+:root{--bg:#f3f6f8;--fg:#14222e;--mute:#566874;--card:#fff;--line:#d5dee4;--bar:#a9bac6;--buy:#0b7a6b;--sell:#b4530a;--hi:#fdeeb5;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101b24;--fg:#e8eef2;--mute:#9db0bd;--card:#182733;--line:#2c404f;--bar:#4a6172;--buy:#4fd1bd;--sell:#f4a45c;--hi:#5a4a12;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101b24;--fg:#e8eef2;--mute:#9db0bd;--card:#182733;--line:#2c404f;--bar:#4a6172;--buy:#4fd1bd;--sell:#f4a45c;--hi:#5a4a12;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:20px 16px}
+h1{font-size:1.4rem;line-height:1.25;margin:0 0 4px}h2{font-size:1.05rem;margin:24px 0 8px}
+p{margin:6px 0}.m{color:var(--mute)}
+input,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+button{cursor:pointer}button:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}input{flex:1;min-width:0}
+#chart{display:flex;align-items:flex-end;gap:4px;height:180px;border-bottom:2px solid var(--line)}
+.c{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.8rem}
+.b{width:100%;background:var(--bar);border-radius:4px 4px 0 0}
+.min .b{background:var(--buy)}.now .b{background:var(--sell)}.later{opacity:.35}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+dl div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px}
+dt{font-size:.8rem;color:var(--mute)}dd{margin:0;font-size:1.4rem;font-weight:700;overflow-wrap:anywhere}
+pre{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px;overflow-x:auto;font-size:.82rem}
+pre span{display:block}pre span.on{background:var(--hi)}
+details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:600}
+</style></head><body><main>
+<h1>Best Time to Buy and Sell Stock</h1>
+<p class="m">LeetCode 121, Easy. Buy once, sell on a later day, get the most profit.</p>
+<div class="row"><input id="in" value="7,1,5,3,6,4" aria-label="Prices, separated by commas"><button id="go">Use these prices</button></div>
+<div id="chart"></div>
+<p class="m">Green is the lowest price so far. Orange is today.</p>
+<dl><div><dt>minPrice</dt><dd id="mn"></dd></div><div><dt>Profit today</dt><dd id="pf"></dd></div><div><dt>maxProfit</dt><dd id="mx"></dd></div></dl>
+<p id="say" aria-live="polite"></p>
+<div class="row"><button id="back">Back</button><button id="next">Next day</button><button id="reset">Start over</button></div>
+<h2>Java code</h2>
+<pre id="code"></pre>
+<details><summary>Why start with Integer.MAX_VALUE?</summary><p>It is the largest int (2,147,483,647), so the first price always replaces it. Starting with 0 would be wrong, because no price is below 0.</p></details>
+<details><summary>What is the complexity?</summary><p>Time is O(n): one pass over the prices. Space is O(1): only a few variables.</p></details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const src=`int minPrice = Integer.MAX_VALUE;
+int maxProfit = 0;
+for (int i = 0; i < prices.length; i++) {
+    if (prices[i] < minPrice)
+        minPrice = prices[i];
+    int profit = prices[i] - minPrice;
+    if (profit > maxProfit)
+        maxProfit = profit;
+}
+return maxProfit;`.split('\n');
+let p=[7,1,5,3,6,4],s=0;
+function draw(){
+ let mn=Infinity,mi=-1,mx=0,pf=null,low=false,best=false,buy=0,bi=0,si=0;
+ for(let i=0;i<s;i++){low=p[i]<mn;if(low){mn=p[i];mi=i}pf=p[i]-mn;best=pf>mx;if(best){mx=pf;bi=mi;si=i}}
+ const top=Math.max(...p,1);
+ $('chart').innerHTML=p.map((v,i)=>`<div class="c ${i>=s?'later':''} ${i==mi?'min':''} ${i==s-1?'now':''}">${v}<div class="b" style="height:${v/top*80}%"></div>${i+1}</div>`).join('');
+ $('mn').textContent=s?mn:'MAX';$('pf').textContent=s?pf:'-';$('mx').textContent=mx;
+ let t='Press Next day to begin. Numbers under the bars are days.';
+ if(s){t=`Day ${s}: price ${p[s-1]}. ${low?'New lowest price. ':''}Profit = ${p[s-1]} − ${mn} = ${pf}. ${best?'New best profit.':'Best profit stays '+mx+'.'}`;
+ if(s==p.length)t+=mx?` Answer: ${mx} (buy day ${bi+1}, sell day ${si+1}).`:' Answer: 0 (no profitable trade).'}
+ $('say').textContent=t;
+ const on=!s?[0,1]:[5,...(low?[3,4]:[]),...(best?[6,7]:[]),...(s==p.length?[9]:[])];
+ $('code').innerHTML=src.map((l,i)=>`<span class="${on.includes(i)?'on':''}">${l.replace(/</g,'&lt;')}</span>`).join('');
+ $('back').disabled=!s;$('next').disabled=s==p.length;
+}
+$('next').onclick=()=>{s++;draw()};$('back').onclick=()=>{s--;draw()};$('reset').onclick=()=>{s=0;draw()};
+$('go').onclick=()=>{const a=$('in').value.split(',').map(x=>x.trim());
+ if(a.length>15||!a.every(x=>/^\d+$/.test(x)&&+x<=10000)){$('say').textContent='Enter 1 to 15 whole numbers from 0 to 10000, separated by commas.';return}
+ p=a.map(Number);s=0;draw()};
+draw();
+</script></body></html>
